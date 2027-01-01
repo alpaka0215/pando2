@@ -426,7 +426,7 @@ select,input[type=text],input:not([type]){background:#121416;color:var(--text);b
    0. 시나리오 선택 (1939 / 현대 2026)
    ========================================================= */
 /* 일부 브라우저는 새로고침 직전에 쓴 저장 내용을 놓치거나 저장을 아예 막는다 → 작은 설정값은 탭 안(window.name)에도 실어 보내고, 다시 열릴 때 맞춰 준다 */
-const RK=['pando2_mods','pando2_mod_active','ww2_scen','pando2_bm','pando2_sc'], RSK=['pando2_wiz','pando2_wztest','pando2_mod_edit','pando2_mod_paint','pando2_mp','pando2_mp_join','pando2_auto'];
+const RK=['pando2_skin','pando2_skinN','pando2_mods','pando2_mod_active','ww2_scen','pando2_bm','pando2_sc'], RSK=['pando2_wiz','pando2_wztest','pando2_mod_edit','pando2_mod_paint','pando2_mp','pando2_mp_join','pando2_auto'];
 let CARRY={}, CARS={}; const SSOK=(()=>{ try{ sessionStorage.setItem('pando2_t','1'); sessionStorage.removeItem('pando2_t'); return true; }catch(e){ return false; } })(), LSOK=(()=>{ try{ localStorage.setItem('pando2_t','1'); localStorage.removeItem('pando2_t'); return true; }catch(e){ return false; } })();
 (()=>{ try{ if(!String(window.name).startsWith('pando2:')) return; const x=JSON.parse(window.name.slice(7)); window.name=''; CARRY=x.l||{}; CARS=x.s||{}; const put=(S,o,K)=>K.forEach(k=>{ if(o[k]==null){ if(S.getItem(k)!=null) S.removeItem(k); } else if(S.getItem(k)!==o[k]) S.setItem(k,o[k]); }); put(localStorage,x.l,RK); put(sessionStorage,x.s,RSK); }catch(e){} })();
 function keepGet(k){ if(LSOK) try{ return localStorage.getItem(k); }catch(e){} return CARRY[k]??null; }
@@ -448,7 +448,7 @@ function setScenario(s){ keepSet('pando2_sc',s); safeReload(); }
 const Y36=SCEN==='1936';   // 1936년 1월 시작: 1939년 규칙을 그대로 쓰고, 그 전 3년 반의 역사 이벤트를 앞에 붙임
 const SCEN_Y=MOD?'2026년':Y36?'1936년':SCEN==='1950'?'1950년':'1939년';
 /* 적용 중인 모드 (localStorage 'pando2_mod_active', 기반 시나리오가 같을 때만) */
-const MODX=(()=>{ try{ if(MP_SES) return MP_SES.mod||null; const id=keepGet('pando2_mod_active'); if(!id) return null; const m=(JSON.parse(keepGet('pando2_mods')||'{}')||{})[id]; return m&&m.base===SCEN&&m.format==='ww2gs-mod'?m:null; }catch(e){ return null; } })();
+const MODX=(()=>{ try{ if(MP_SES) return MP_SES.mod||null; const id=keepGet('pando2_mod_active'); if(!id) return null; const m=(JSON.parse(keepGet('pando2_mods')||'{}')||{})[id]; return m&&m.base===SCEN&&m.format==='ww2gs-mod'&&!m.skin?m:null; }catch(e){ return null; } })();
 /* ---- 멀티플레이 공통부 (MP.on 이 꺼져 있으면 전부 혼자하기와 똑같이 동작) ---- */
 const MP={on:false,host:false,guest:false,as:null,code:'',name:'',cid:''};
 const mpHum=t=>{ const m=S&&S.mp&&S.mp.hum; return m&&Object.prototype.hasOwnProperty.call(m,t)?m[t]:null; };
@@ -819,7 +819,7 @@ ETH:[['a',0,'','황제의 근대화','cic+1;gdp+3',110],['b',1,'','아프리카�
 const BM=HS?'h':(()=>{ try{ if(MP_SES&&MP_SES.scen) return String(MP_SES.scen).split('/')[1]||'dec'; const v=keepGet('pando2_bm'); if(v==='jan!'){ keepSet('pando2_bm','dec'); return 'jan'; } return 'dec'; }catch(e){ return 'dec'; } })();
 const BMJ=BM==='jan', MPSC=HS?SCEN:SCEN+'/'+BM;
 function setBookmark(v){ if(v==='h14'){ w14Start(); return; } if(W14) keepDel('pando2_mod_active'); if(v[0]==='h'){ keepSet('pando2_sc','19'+v.slice(1)); } else { keepSet('pando2_sc','modern'); keepSet('pando2_bm',v); } safeReload(); }
-const BMK=W14?'h14':HS?'h'+SCEN.slice(2):BM, UNN=()=>HS&&!W50&&!(S&&S.flags&&S.flags.un45)?'국제연맹':'유엔', UNC=()=>HS&&!W50&&!(S&&S.flags&&S.flags.un45)?'이사회':'안보리';
+const BMK=W14?(MODX.hist?'h14':''):HS?'h'+SCEN.slice(2):BM, UNN=()=>HS&&!W50&&!(S&&S.flags&&S.flags.un45)?'국제연맹':'유엔', UNC=()=>HS&&!W50&&!(S&&S.flags&&S.flags.un45)?'이사회':'안보리';
 const KIND={s:'주권국가',l:'제한적 승인국',d:'미승인 사실상 국가',a:'자치정부',p:'속령·특별행정구',g:'내전 정부·경쟁 정부',r:'반군·저항세력',n:'비국가 무장조직'};
 const countriesData={}, SHORT={}, XC={};
 G2C.forEach(a=>{ const [t,n,s,c,mic,cic,inf,tnk,air,mp,major,k,cap,ov,sv,rec,pop,gdp,iso]=a;
@@ -1000,8 +1000,12 @@ function ymd(){ const d=curDate(); return String(d.getFullYear()).padStart(4,'0'
 function dateKo(d){ d=d||curDate(); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`; }
 function isWinter(){ const m=curDate().getMonth(); return m>=10||m<=2; }
 /* 게임 중 이름이 바뀐 나라 (예: 시암 → 태국) */
-function N(t){ const q=S&&S.nmo&&S.nmo[t]; return q?q[0]:countriesData[t]?countriesData[t].n:t; }
-function NS(t){ const q=S&&S.nmo&&S.nmo[t]; return q?q[1]:SHORT[t]||N(t); }
+function N0(t){ const q=S&&S.nmo&&S.nmo[t]; return q?q[0]:countriesData[t]?countriesData[t].n:t; }
+var HJ=null; /* 이름 모드가 켜지면 이름을 바꿔 보여 주는 함수가 들어온다 */
+function N(t){ const n=N0(t); return HJ?HJ(n):n; }
+function NS0(t){ const q=S&&S.nmo&&S.nmo[t]; return q?q[1]:SHORT[t]||N0(t); }
+function NS(t){ const n=NS0(t); return HJ?HJ(n):n; }
+const JONG=new Set(), jong=c=>c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:JONG.size>0&&JONG.has(String.fromCharCode(c));
 function DTAG(t){ return (XC[t]&&XC[t].iso)||t; }
 function usaIso(){ return false; } function usaDepression(){ return false; }
 function costPP(t,b){ return b; }
@@ -1358,7 +1362,7 @@ function requestJoin(t){
 }
 function createFaction(){
   const pl=S.player; if(facOf(pl)){toast('이미 진영 소속입니다');return;}
-  if(!payPP(30)) return; const name=N(pl)+' 진영'; S.fac[name]=[pl]; FAC_ALIGN[name]=ALIGN[pl]||'neutral';
+  if(!payPP(30)) return; const name=N0(pl)+' 진영'; S.fac[name]=[pl]; FAC_ALIGN[name]=ALIGN[pl]||'neutral';
   log(`${name} 창설`,'good'); updateUI();
 }
 function aiPeaceOffers(){
@@ -1454,7 +1458,7 @@ function inFast(){ return false; }
    전선의 움직임 — 공세 · 반격 · 종심 방어
    병력이 비슷하면 밀고 밀리고, 우세하면 천천히 앞서며, 많이 잃을수록 남은 땅을 단단히 지킨다
    ========================================================= */
-const jo=(w,a,b)=>{ const c=String(w).replace(/[)\]’”\s]+$/,'').slice(-1).charCodeAt(0); return w+((c>=0xAC00&&c<=0xD7A3)?((c-0xAC00)%28?a:b):b); };
+const jo=(w,a,b)=>{ const c=String(w).replace(/[)\]’”\s]+$/,'').slice(-1).charCodeAt(0); return w+(jong(c)?a:b); };
 /* 전쟁이 없을 때의 영토(승점)를 기준으로 삼고 전쟁 중에는 고정한다 */
 function v0Of(t){ const v=S.v0&&S.v0[t]; return v!=null?v:(ST[t]?ST[t].vp:0); }
 let DPC={d:-1}; function dpc(){ if(DPC.d!==S.day||DPC.S!==S){ DPC={d:S.day,S,m:{},o:{}}; } return DPC; }
@@ -1525,8 +1529,8 @@ function lum(t){ const c=RGB[t]||[120,120,120]; return 0.299*c[0]+0.587*c[1]+0.1
 const OCEAN='#26405f', LAKEC='#2f4d70';
 let reliefOn=0; function setTerrain(){} function relLoad(){}
 /* ---- 색 ---- */
-const FLATC={};
-function flat(t){ const c=RGB[t]||[120,120,120], k=(c[0]<<16)|(c[1]<<8)|c[2], F=FLATC[t]; if(F&&F.k===k) return F.v; const y=0.299*c[0]+0.587*c[1]+0.114*c[2];
+const FLATC={}, SKM={};
+function flat(t){ if(SKM[t]) return SKM[t]; const c=RGB[t]||[120,120,120], k=(c[0]<<16)|(c[1]<<8)|c[2], F=FLATC[t]; if(F&&F.k===k) return F.v; const y=0.299*c[0]+0.587*c[1]+0.114*c[2];
   const f=c.map(v=>Math.max(0,Math.min(255,Math.round((y+(v-y)*0.92)*0.78+34)))); const v='rgb('+f.join(',')+')'; FLATC[t]={k,v}; return v; }
 /* 지도 모드: mapMode=0 이면 실효지배(정치) 지도. 나머지는 modes2 에서 등록 */
 let mapMode=0; const MODES=[{id:'pol',n:'정치(실효지배)',d:'누가 실제로 통제하는가. 빗금 = 국제법상 주권국과 통제국이 다른 지역',f:i=>flat(S.P[i].owner),leg:()=>[]}];
@@ -1881,7 +1885,7 @@ function startGame(t){
   if(!MOD&&!Y36&&!W50&&!MODX&&t==='GER') log('폴란드 침공(백색 작전) 개시 — 폴란드와 교전 중','war');
   
   if(!MOD&&!Y36&&!W50&&!MODX&&(t==='JAP'||t==='CHI')) log('중일전쟁 진행 중','war');
-  if(W14) log('1914년 6월 28일 — 사라예보에서 총성이 울렸습니다. 다섯 주 뒤 유럽의 모든 강대국이 전쟁에 들어갑니다','ev'); else if(W50) log('1950년 1월 1일 — 세계는 둘로 갈라졌습니다. 독일·한반도·중국에 저마다 두 개의 정부가 서 있고, 소련은 넉 달 전 핵실험에 성공했습니다','ev'); else if(Y36) log('1936년 1월 — 라인란트, 스페인, 빈, 뮌헨을 거쳐 1939년 9월 폴란드로 이어지는 3년 반의 전쟁 전야가 시작됩니다','ev');
+  if(W14&&!MODX.hist) log(`‘${MODX.name}’ 모드로 시작합니다`,'ev'); else if(W14) log('1914년 6월 28일 — 사라예보에서 총성이 울렸습니다. 다섯 주 뒤 유럽의 모든 강대국이 전쟁에 들어갑니다','ev'); else if(W50) log('1950년 1월 1일 — 세계는 둘로 갈라졌습니다. 독일·한반도·중국에 저마다 두 개의 정부가 서 있고, 소련은 넉 달 전 핵실험에 성공했습니다','ev'); else if(Y36) log('1936년 1월 — 라인란트, 스페인, 빈, 뮌헨을 거쳐 1939년 9월 폴란드로 이어지는 3년 반의 전쟁 전야가 시작됩니다','ev');
   $('overlay').style.display='none'; if(curTab) openTab(curTab);
   computeCaches(); setView('home'); renderBase(); renderDetail(t); updateUI();
   toast('일시정지 상태입니다. 상단의 1x를 눌러 시작하세요');
@@ -2214,7 +2218,7 @@ function genRecruit(t,free,silent){
   if(mine.length>=6){ if(!silent) toast('장군은 최대 6명입니다'); return false; }
   if(!free){ if(!payPP(30)) return false; }
   const keys=Object.keys(GEN_TR), tr=[keys[Math.floor(Math.random()*keys.length)]]; if(Math.random()<0.4){ const k2=keys[Math.floor(Math.random()*keys.length)]; if(k2!==tr[0]) tr.push(k2); }
-  const g={id:S.gen.length?Math.max(...S.gen.map(x=>x.id))+1:0,t,n:`${N(t)} ${ORD[mine.length]||'예비'}군 사령관`,tr,lvl:1+Math.floor(Math.random()*2),xp:0,p:-1};
+  const g={id:S.gen.length?Math.max(...S.gen.map(x=>x.id))+1:0,t,n:`${N0(t)} ${ORD[mine.length]||'예비'}군 사령관`,tr,lvl:1+Math.floor(Math.random()*2),xp:0,p:-1};
   S.gen.push(g); if(!silent&&t===S.player) log(`장군 영입: ${g.n} (${tr.map(k=>GEN_TR[k][0]).join('·')})`,'good'); return g;
 }
 function genFor(t,p){ if(!S||!S.gen) return null; let best=null,bl=-1; for(const g of S.gen){ if(g.t!==t||g.p<0) continue; if(!gR(g).has(p)) continue; if(g.lvl>bl){bl=g.lvl;best=g;} } return best; }
@@ -2496,7 +2500,7 @@ function focById(id){ if(!FALL_B){ FOCUS.forEach(f=>FALL[f.id]=f); for(const t i
 function focusesOf(t){ return FOCUS.concat(NF[t]||[]); }
 const AKA={};
 const AKA_EX={USA:['미국','America'],SOV:['소련','러시아','Russia'],ENG:['영국','UK','Britain'],JAP:['일본','Japan'],GER:['독일','Germany'],CHI:['중국','China'],TWN:['타이완','대만','Taiwan'],PRK:['북한','조선'],KOR:['한국','남한','Korea'],RAJ:['인도','India'],AST:['호주'],ITA:['이탈리아'],FRA:['프랑스']};
-function searchKey(t){ return [t,DTAG(t),countriesData[t].n,SHORT[t]||'',...(AKA[t]||[]),...(AKA_EX[t]||[])].join(' ').toLowerCase(); }
+function searchKey(t){ return [t,DTAG(t),countriesData[t].n,SHORT[t]||'',HJ?N(t)+' '+NS(t):'',...(AKA[t]||[]),...(AKA_EX[t]||[])].join(' ').toLowerCase(); }
 { const _rl=renderLeft; renderLeft=function(){ _rl(); const q=(document.getElementById('csearch')||{}).value; if(!q) return; const k=q.trim().toLowerCase();
     document.querySelectorAll('#clist .crow').forEach(r=>{ r.style.display=searchKey(r.dataset.t).includes(k)?'':'none'; }); }; }
 document.getElementById('csearch').addEventListener('input',()=>renderLeft());
@@ -2533,7 +2537,7 @@ const ALT_B=[
 function altApply(t,k){ markSandbox(); const b=ALT_B.find(x=>x[0]===k); if(!b) return; b[3](t); S.alt.log[t]=S.alt.log[t]||{}; S.alt.log[t][k]=(S.alt.log[t][k]||0)+1; computeCaches(); renderLeft(); renderDetail(t); toast(`${N(t)}: ${b[1]}`); }
 function altSetFac(t,v){ markSandbox();
   if(v==='__none'){ leaveFaction(t); }
-  else if(v==='__new'){ leaveFaction(t); const name=N(t)+' 진영'; S.fac[name]=[t]; FAC_ALIGN[name]=ALIGN[t]||'neutral'; }
+  else if(v==='__new'){ leaveFaction(t); const name=N0(t)+' 진영'; S.fac[name]=[t]; FAC_ALIGN[name]=ALIGN[t]||'neutral'; }
   else if(S.fac[v]){ joinFac(t,v); }
   log(`[대체역사] ${N(t)} 진영: ${facOf(t)||'중립'}`,'ev'); renderDetail(t); renderLeft(); }
 function altWar(t,x){ if(!x||x===t) return; markSandbox(); if(atWar(t,x)){ toast('이미 교전 중'); return; } S.truce[wk(t,x)]=0; declareWar(t,x,true); log(`[대체역사] ${N(t)} — ${N(x)} 개전 상태로 시작`,'war'); computeCaches(); renderDetail(t); renderLeft(); needDraw=true; }
@@ -2804,7 +2808,7 @@ function canEdit(t){ return !!(S&&editorMode); }
 function editHTML(t){
   const f=facOf(t), ed=canEdit(t), sel=[...relSel].filter(p=>S.P[p].owner===t);
   let h=`<details class="altbox fold" data-fold="ed" ${FOLD.ed?'open':''}><summary class="secT" style="margin-top:14px">국가 편집 — ${N(t)} <small style="font-weight:400;color:var(--muted)">국명·진영 이름·지역 독립</small></summary>
-    <div class="row" style="gap:6px;align-items:center"><input id="edName" maxlength="20" value="${N(t).replace(/"/g,'&quot;')}" style="flex:1;padding:6px 8px;background:#121416;color:var(--text);border:1px solid var(--line);border-radius:5px"><button data-ed="name" style="padding:6px 10px">국명 변경</button></div>`;
+    <div class="row" style="gap:6px;align-items:center"><input id="edName" maxlength="20" value="${N0(t).replace(/"/g,'&quot;')}" style="flex:1;padding:6px 8px;background:#121416;color:var(--text);border:1px solid var(--line);border-radius:5px"><button data-ed="name" style="padding:6px 10px">국명 변경</button></div>`;
   if(f) h+=`<div class="row" style="gap:6px;align-items:center;margin-top:6px"><input id="edFac" maxlength="20" value="${facDisp(f).replace(/"/g,'&quot;')}" style="flex:1;padding:6px 8px;background:#121416;color:var(--text);border:1px solid var(--line);border-radius:5px"><button data-ed="fac" style="padding:6px 10px">진영 이름 변경</button></div>`;
   if(ed&&(OWN[t]||[]).length>1){
     h+=`<div class="secT" style="margin-top:12px">지역 독립시키기</div>
@@ -3094,8 +3098,8 @@ function modRun(acts){ (acts||[]).forEach(a=>{ if(!Array.isArray(a)) return; con
       if(S.C[x].alive){ S.P.forEach((P,i)=>{ if(P.owner===x) P.inf=Math.max(P.inf,(countriesData[x].inf||4)/Math.max(1,L.length)); }); try{ relocateCap(x); }catch(e){} } } break;
     case 'join': if(C(x)&&typeof y==='string'&&y){ if(!S.fac[y]) S.fac[y]=[]; joinFac(x,y); } break;
     case 'leave': if(C(x)) leaveFaction(x); break;
-    case 'rename': if(countriesData[x]){ if(typeof y==='string'&&y.trim()){ const v=y.trim().slice(0,24); countriesData[x].n=v; SHORT[x]=v; S.names=S.names||{}; S.names[x]=v; }
-      if(isCol(z)){ countriesData[x].c=z; RGB[x]=hexRGB(z); S.modCol=S.modCol||{}; S.modCol[x]=z; } if(typeof OFF39!=='undefined'&&OFF39[x]&&y) OFF39[x]=countriesData[x].n; namesDirty=true; mapDirty=true; try{ renderBase(); }catch(e){} } break;
+    case 'rename': if(countriesData[x]){ if(typeof y==='string'&&y.trim()){ const v=y.trim().slice(0,24); countriesData[x].n=v; SHORT[x]=v; S.names=S.names||{}; S.names[x]=v; if(S.nmo) delete S.nmo[x]; }
+      if(isCol(z)){ S.modCol=S.modCol||{}; S.modCol[x]=z; } { const c=skinOf(x)||(isCol(z)?z:null); if(c){ countriesData[x].c=c; RGB[x]=hexRGB(c); } } if(typeof OFF39!=='undefined'&&OFF39[x]&&y) OFF39[x]=countriesData[x].n; namesDirty=true; mapDirty=true; try{ renderBase(); }catch(e){} } break;
     case 'troops': if(C(x)) addTroops(x,null,Math.max(0,n(y)),Math.max(0,n(z))); break;
     case 'pp': if(C(x)) S.C[x].pp=Math.max(0,S.C[x].pp+n(y)); break;
     case 'fac': if(C(x)&&(y==='mic'||y==='cic')) addFac(x,y,Math.max(0,n(z))); break;
@@ -3319,7 +3323,7 @@ function mcRender(){ const o=mcBox(), v=MC.view, act=modActiveId(), all=modAll()
     body=`<p class="muted">모드는 연도·국가·영토·역사 사건·진영·항로·전쟁 규칙을 바꾼 시나리오입니다. 적용하면 그 시나리오로 새 게임이 시작됩니다.</p>
      ${MODX?`<div class="mcCard on"><b>적용 중: ${mEsc(MODX.name)}</b><div class="muted">${eraKo(MODX)} 기반 · ${mEsc(MODX.start||'')} 시작</div><div class="mcRow"><button data-mc="off">모드 해제 (기본 게임으로)</button></div></div>`:''}
      <div class="mcRow"><button data-mc="new" class="pri">＋ 빈 모드</button><button data-mc="newcur">＋ 현재 게임 상태로</button><button data-w14="go" class="pri">제1차 세계대전 (1914) 바로 시작</button><button data-mc="tpl:ww1p2">＋ 템플릿: 제1차 세계대전 (1914)</button><button data-mc="tpl:peace">＋ 템플릿: 모든 전쟁이 멈춘 2026</button><button data-mc="tpl:sandbox">＋ 템플릿: 빈 샌드박스</button></div>
-     ${ids.length?ids.map(id=>{ const m=all[id]; return `<div class="mcCard ${id===act?'on':''}"><b>${mEsc(m.name)}</b> <span class="muted">· ${eraKo(m)} · ${mEsc(m.start||'')}</span>
+     ${ids.length?ids.map(id=>{ const m=all[id]; if(m.skin) return skinCard(id,m); return `<div class="mcCard ${id===act?'on':''}"><b>${mEsc(m.name)}</b> <span class="muted">· ${eraKo(m)} · ${mEsc(m.start||'')}</span>
        <div class="muted" style="margin:3px 0">${mEsc(m.desc||'')}</div><div class="muted" style="font-size:11px">국가 ${Object.keys(m.countries||{}).length} · 영토 ${Object.keys(m.owners||{}).length}+${(m.transfers||[]).length}개국 이전 · 사건 ${(m.events||[]).length}${m.author?' · 제작 '+mEsc(m.author):''}</div>
        ${modTplOld(m)?`<div class="muted" style="font-size:11.5px;color:var(--accent)">새 템플릿 버전이 있습니다 (직접 고친 내용이 있어 자동 갱신하지 않았습니다)</div>`:''}<div class="mcRow">${modTplOld(m)?`<button data-mc="tplup:${id}">템플릿 최신판으로 바꾸기</button>`:''}<button data-mc="apply:${id}" class="pri">${id===act?'다시 시작':'적용'}</button><button data-mc="edit:${id}">편집</button><button data-mc="dup:${id}">복제</button><button data-mc="export:${id}">텍스트</button><button data-mc="file:${id}">파일</button><button data-mc="pub:${id}">Nostr 발행</button><button data-mc="del:${id}">삭제</button></div></div>`; }).join('')
      :'<div class="muted" style="margin-top:10px">아직 만든 모드가 없습니다. 템플릿으로 시작하면 빠릅니다.</div>'}`; }
@@ -3509,7 +3513,7 @@ function mcUndo(){ const u=MC.undo.pop(); if(!u) return; u.forEach(([name,prev,o
 
 /* ---- 이벤트 처리 ---- */
 function mcDraftSave(){ const d=MC.draft; if(!d) return false; let m; try{ m=modValidate(JSON.parse(JSON.stringify(d))); }catch(e){ toast('저장 실패: '+e.message); return false; } if(modTplKey(m)){ if(modTplSame(m)) delete m.edited; else m.edited=true; } const all=modAll(); all[m.id]=m; if(!modSaveAll(all)) return false; MC.draft=fillDraft(m); toast(`‘${m.name}’ 저장됨`); return true; }
-function modActivate(id){ const m=modAll()[id]; if(!m) return; try{ keepPut('pando2_mod_active',id); scSet(m.base); }catch(e){}
+function modActivate(id){ const m=modAll()[id]; if(!m) return; if(m.skin){ skinSet(id); return; } try{ keepPut('pando2_mod_active',id); scSet(m.base); }catch(e){}
   location.hash=m.base==='modern'?'#modern':'#'+m.base; safeReload(); }
 function modDeactivate(){ try{ keepDel('pando2_mod_active'); }catch(e){} safeReload(); }
 async function dlText(name,txt){ try{ if(window.claude&&typeof window.claude.use==='function'){ const d=await window.claude.use('downloads'); if(d){ try{ await d.save({filename:name,data:txt}); toast('파일로 저장했습니다'); }catch(e){ if(!e||e.code!=='declined') toast('파일 저장을 쓸 수 없습니다 — ‘텍스트’로 복사해 공유하세요'); } return; } } }catch(e){} dlBlob(name,txt); }
@@ -3528,12 +3532,13 @@ function mcClick(e){ const b=e.target.closest('[data-mc]'); if(!b) return; const
   case 'edit': MC.draft=fillDraft(JSON.parse(JSON.stringify(modAll()[a]))); MC.view='edit'; MC.sec='basic'; MC.evEdit=null; break;
   case 'dup': { const m=JSON.parse(JSON.stringify(modAll()[a])); m.id='m'+Date.now().toString(36); m.name+=' (사본)'; modInstall(m,false); return; }
   case 'apply': modActivate(a); return;
+  case 'skin': { const k=skinKind(modAll()[a]); skinSet(a===skinId(k)?'':a,k); return; }
   case 'tplup': { const m=modAll()[a]; askConfirm(`‘${mEsc(m.name)}’을(를) 최신 템플릿으로 바꿀까요? 직접 고친 내용은 사라집니다.`,()=>{ const all=modAll(); all[a]=modTplFresh(modTplKey(m),a); modSaveAll(all); $('overlay').style.display='none'; if(modActiveId()===a) safeReload(); else mcOpen('home'); }); return; }
   case 'off': modDeactivate(); return;
   case 'export': MC.draft=fillDraft(JSON.parse(JSON.stringify(modAll()[a]))); MC.view='edit'; MC.sec='share'; break;
   case 'file': { const m=modAll()[a]; dlText(fileName(m),JSON.stringify(m,null,1)); return; }
   case 'pub': mcPublish(modAll()[a]); return;
-  case 'del': { const m=modAll()[a]; askConfirm(`‘${mEsc(m.name)}’ 모드를 삭제할까요? 이 모드로 저장한 게임도 함께 지워집니다.`,()=>{ const all=modAll(); stDelMod(a); if(m&&m.id!=null) stDelMod(m.id); delete all[a]; modSaveAll(all); if(modActiveId()===a) try{ keepDel('pando2_mod_active'); }catch(x){} $('overlay').style.display='none'; mcOpen('home'); }); return; }
+  case 'del': { const m=modAll()[a]; askConfirm(`‘${mEsc(m.name)}’ 모드를 삭제할까요?${m.skin?'':' 이 모드로 저장한 게임도 함께 지워집니다.'}`,()=>{ const all=modAll(); for(const k of ['c','n']) if(skinId(k)===a) skinSet('',k); stDelMod(a); if(m&&m.id!=null) stDelMod(m.id); delete all[a]; modSaveAll(all); if(modActiveId()===a) try{ keepDel('pando2_mod_active'); }catch(x){} $('overlay').style.display='none'; mcOpen('home'); }); return; }
   case 'switchedit': { if(d.era||(MODX&&MODX.era)){ eraSwitch(d); return; } try{ scSet(d.base); sesPut('pando2_mod_edit',JSON.stringify(d)); }catch(x){} location.hash=d.base==='modern'?'#modern':'#'+d.base; safeReload(); return; }
   case 'sec': MC.sec=a; break;
   case 'fxall': if(a==='1') delete d.rules.fxOff; else d.rules.fxOff='*'; break;
@@ -3689,7 +3694,7 @@ function mcLiveAdd(t){ const d=MC.draft, c=d&&d.countries&&d.countries[t]; if(!S
 function mcLiveIdent(t){ const d=MC.draft; if(!S||!d||d.base!==SCEN||!countriesData[t]) return; const c=d.countries[t]||{};
   if(c.n) countriesData[t].n=String(c.n).slice(0,24);
   SHORT[t]=(c.sn&&String(c.sn).trim())||c.n||SHORT[t]||countriesData[t].n; if(S.custom&&S.custom[t]){ S.custom[t].n=countriesData[t].n; if(S.names) S.names[t]=countriesData[t].n; }
-  if(isCol(c.c)&&countriesData[t].c!==c.c){ countriesData[t].c=c.c; RGB[t]=hexRGB(c.c); if(S.custom&&S.custom[t]) S.custom[t].c=c.c; S.P.forEach((P,i)=>{ if(P.owner===t) markDirty(i); }); try{ renderBase(); }catch(e){} }
+  if(isCol(c.c)&&countriesData[t].c!==c.c){ C0[t]=c.c; countriesData[t].c=c.c; RGB[t]=hexRGB(c.c); if(S.custom&&S.custom[t]) S.custom[t].c=c.c; S.P.forEach((P,i)=>{ if(P.owner===t) markDirty(i); }); try{ renderBase(); }catch(e){} }
   namesDirty=true; needDraw=true; try{ renderLeft(); }catch(e){} }
 
 /* ---------- 지도 칠하기 ---------- */
@@ -4285,7 +4290,7 @@ function civilWar(t){ if(HS&&!isH(t)&&ymd()<'1946-01-01'){ S.C[t].un=70; return;
   // 해당 나라의 땅에서 떠났던 기존 세력이 있으면 되살아난다
   const cap=c.cap, far=L.filter(p=>p!==cap).sort((a,b)=>pairKm(b,cap)-pairKm(a,cap)); const nF=ST[t].vp>2&&L.length>12&&Math.random()<0.5?2:1, made=[]; const used=new Set();
   for(let k=0;k<nF;k++){ const seed=far.find(p=>!used.has(p)&&(k===0||pairKm(p,made[0].seed)>400)); if(seed==null) break; const lim=ST[t].vp*(k?0.12:0.26), g=[seed]; used.add(seed); let v=PV[seed].w; for(let i=0;i<g.length&&v<lim&&g.length<L.length*0.4;i++) for(let q=NOF[g[i]];q<NOF[g[i]+1];q++){ const x=NNB[q]; if(NTY[q]||used.has(x)||x===cap||S.P[x].owner!==t||PV[x].core!==t) continue; used.add(x); g.push(x); v+=PV[x].w; if(v>=lim) break; } made.push({seed,g}); }
-  const tags=[]; made.forEach((m,k)=>{ const nm=k===0?`${NS(t)} 저항정부`:`${PV[m.seed].name.replace(/\(.*\)/,'')} 분리파`; const x=splitState(t,m.g,nm,null,{k:k===0?'g':'r',army:k===0?0.32:0.12,stab:45,ws:75}); if(x) tags.push(x); }); if(!tags.length) return; tags.forEach(x=>addWar(t,x)); c.un=35; c.uns=0; c.stab=clamp(c.stab-12); S.tension=Math.min(100,S.tension+(countriesData[t].major?8:2)); log(`[내전] ${N(t)} 내전 발발 — ${tags.map(N).join(' · ')} 봉기 (게임 속 가상 사건)`,'war'); ticker(`${NS(t)} 내전`); if(isH(t)) toastTo(t,'내전이 시작됐습니다 — 외교에서 휴전·통합 협상도 가능합니다'); computeCaches(); }
+  const tags=[]; made.forEach((m,k)=>{ const nm=k===0?`${NS0(t)} 저항정부`:`${PV[m.seed].name.replace(/\(.*\)/,'')} 분리파`; const x=splitState(t,m.g,nm,null,{k:k===0?'g':'r',army:k===0?0.32:0.12,stab:45,ws:75}); if(x) tags.push(x); }); if(!tags.length) return; tags.forEach(x=>addWar(t,x)); c.un=35; c.uns=0; c.stab=clamp(c.stab-12); S.tension=Math.min(100,S.tension+(countriesData[t].major?8:2)); log(`[내전] ${N(t)} 내전 발발 — ${tags.map(N).join(' · ')} 봉기 (게임 속 가상 사건)`,'war'); ticker(`${NS(t)} 내전`); if(isH(t)) toastTo(t,'내전이 시작됐습니다 — 외교에서 휴전·통합 협상도 가능합니다'); computeCaches(); }
 /* 내전 종료: 경쟁 정부가 수도를 차지하고 중앙정부가 무너지면 국가를 승계한다 */
 function civilEnd(t,by,cap0){ if(kindOf(t)!=='s') { const p=XC[t]&&XC[t].sv; if(p&&S.C[p]&&S.C[p].alive&&!TAGS.some(x=>x!==t&&XC[x]&&XC[x].sv===p&&S.C[x].alive&&isIrr(x)&&atWar(x,p))) log(`[내전 종식] ${N(p)}, 남은 무장 세력과의 교전 종료`,'ev'); return; }
   const H=TAGS.filter(x=>S.C[x]&&S.C[x].alive&&XC[x].sv===t); let heir=H.find(x=>x===by&&isIrr(x)&&kindOf(x)!=='n')||H.filter(x=>kindOf(x)==='g').sort((a,b)=>vpOwned(b).own-vpOwned(a).own)[0]; if(!heir) return; for(let i=0;i<PN;i++) if(svOf(i)===t) S.sv[i]=heir; S.kd[heir]='s'; S.C[heir].gv='G'; S.C[heir].stab=clamp(S.C[heir].stab+10); if(cap0!=null&&S.P[cap0].owner===heir) S.C[heir].cap=cap0; S.rc=S.rc||{}; S.rc[heir]={}; TAGS.forEach(a=>{ if(XC[a].k==='s') S.rc[heir][a]=1; }); log(`[정권 교체] ${N(heir)}, ${N(t)}을(를) 승계해 국제적으로 승인된 정부가 됨`,'ev'); ticker(`${NS(heir)} 집권`); }
@@ -4960,7 +4965,7 @@ const SDB={c:{},db:null,ready:false,bad:[],
   ls(k,v){ try{ localStorage.setItem(k,LZ_MK+LZS.compressToUTF16(v)); return true; }catch(e){ return false; } },
   del(k){ delete this.c[k]; try{ localStorage.removeItem(k); }catch(e){} if(this.db) try{ const o=this.db.transaction('s','readwrite').objectStore('s'); o.delete(k); o.delete(k+'~'); }catch(e){} } };
 { const _g=lsGet; lsGet=function(k){ return SDB.c[k]!=null?SDB.c[k]:_g(k); }; const _p=stPut; stPut=function(k,v){ return /save_v\d+/.test(k)?SDB.put(k,v):_p(k,v); }; }
-saveSlot=function(i,silent){ if(!S||!S.started) return false; const s0=S.speed; const js=JSON.stringify(S,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(4):v); const ok=SDB.put(slotKey(i),js); if(!ok){ if(!silent) toast('이 앱이 저장을 막았습니다 — 이번 실행 동안만 남습니다. 메뉴의 ‘파일로 내보내기’를 쓰세요'); return false; } try{ localStorage.setItem(slotKey(i)+'_m',JSON.stringify({n:S.obs?'관전':N(S.player),c:S.obs?'#888':countriesData[S.player].c,d:dateKo(),at:Date.now(),bm:S.bm,kb:Math.round(js.length/1024)})); }catch(e){} if(!silent) toast(`${i==='auto'?'자동저장':'슬롯 '+i}에 저장했습니다 — ${dateKo()}`); return true; };
+saveSlot=function(i,silent){ if(!S||!S.started) return false; const s0=S.speed; const js=JSON.stringify(S,(k,v)=>typeof v==='number'&&!Number.isInteger(v)?+v.toFixed(4):v); const ok=SDB.put(slotKey(i),js); if(!ok){ if(!silent) toast('이 앱이 저장을 막았습니다 — 이번 실행 동안만 남습니다. 메뉴의 ‘파일로 내보내기’를 쓰세요'); return false; } try{ localStorage.setItem(slotKey(i)+'_m',JSON.stringify({n:S.obs?'관전':N0(S.player),c:S.obs?'#888':countriesData[S.player].c,d:dateKo(),at:Date.now(),bm:S.bm,kb:Math.round(js.length/1024)})); }catch(e){} if(!silent) toast(`${i==='auto'?'자동저장':'슬롯 '+i}에 저장했습니다 — ${dateKo()}`); return true; };
 /* 저장 데이터 보정: 빠진 항목을 채운다 (옛 버전 → 현재) */
 /* 지역이 2,495개이던 때의 저장: 나뉜 지역은 원래 지역의 주인·병력·공장을 넓이와 비중대로 나눠 받는다 */
 function growSave(s){ const n0=s.P.length, ch={}, b0=PN-G2P.pa.length, root=i=>{ while(i>=n0) i=G2P.pa[i-b0]; return i; }; for(let i=n0;i<PN;i++){ const p=root(i); (ch[p]=ch[p]||[p]).push(i); } for(const p in ch){ const L=ch[p], P=s.P[p], a=L.reduce((x,i)=>x+PV[i].km,0), w=L.reduce((x,i)=>x+PV[i].w+1e-6,0), o={inf:P.inf,tnk:P.tnk,mic:P.mic,cic:P.cic}; L.forEach(i=>{ const Q=i==p?P:(s.P[i]=Object.assign({},P,{fp:0})); Q.inf=o.inf*PV[i].km/a; Q.tnk=o.tnk*PV[i].km/a; Q.mic=o.mic*(PV[i].w+1e-6)/w; Q.cic=o.cic*(PV[i].w+1e-6)/w; ['sv','coreOv','annexed'].forEach(k=>{ if(s[k]&&s[k][p]!=null) s[k][i]=s[k][p]; }); }); } s._up=1; return s; }
@@ -5059,9 +5064,9 @@ function setAim(k){ aimSel=k; try{ localStorage.setItem('pando2_ai',k); }catch(e
 { const _ns=newState; newState=function(){ DG=null; _ns(); if(S.alt) S.alt.aggr=AIM.find(a=>a[0]===aimSel)[2]; closeSheet(); }; }
 /* ---- 메인 메뉴 ---- */
 function introOverlay(){ const A=achGet(), hasSave=['auto',1,2,3].some(i=>lsGet(slotKey(i))); const card=(k,y,d,on)=>`<button class="startBtn" style="text-align:left;margin:6px 0 0;padding:10px 13px;${on?'':'background:#1c252d;color:var(--text);border:1px solid var(--line)'}" data-bm="${k}"><b style="font-size:15px">${y}</b>${on?' <small style="font-weight:400">· 현재</small>':''}<br><small style="font-weight:400">${d}</small></button>`;
-  showOverlay(`<div id="mmHead" style="text-align:center;margin:0 0 4px"><h1 class="pandoW" style="margin:6px 0 2px;line-height:0">${PANDO_W}</h1><div style="font-size:34px;line-height:1;font-weight:900;letter-spacing:.18em;text-indent:.18em;color:var(--accent);margin-top:10px">II</div><div style="font-size:12px;color:var(--muted);margin-top:2px">A WORLD DIVIDED · ${W14?'1914 · 제1차 세계대전':HS?(H36?'1936 · 전쟁 전야':W50?'1950 · 냉전':'1939 · 제2차 세계대전'):'2026 DE FACTO'} · ${TAGS.filter(t=>S.C[t]&&S.C[t].alive).length}개 국가·세력 · ${PN.toLocaleString()}개 지역</div></div>
+  showOverlay(`<div id="mmHead" style="text-align:center;margin:0 0 4px"><h1 class="pandoW" style="margin:6px 0 2px;line-height:0">${PANDO_W}</h1><div style="font-size:34px;line-height:1;font-weight:900;letter-spacing:.18em;text-indent:.18em;color:var(--accent);margin-top:10px">II</div><div style="font-size:12px;color:var(--muted);margin-top:2px">A WORLD DIVIDED · ${MODX&&!MODX.hist?mEsc(MODX.name):W14?'1914 · 제1차 세계대전':HS?(H36?'1936 · 전쟁 전야':W50?'1950 · 냉전':'1939 · 제2차 세계대전'):'2026 DE FACTO'} · ${TAGS.filter(t=>S.C[t]&&S.C[t].alive).length}개 국가·세력 · ${PN.toLocaleString()}개 지역</div></div>
   <button class="startBtn" data-m2="new" style="margin:8px 0 0">새 게임 — 지도에서 나라 고르기</button><div class="btns" style="margin-top:6px"><button data-m2="cont" ${hasSave?'':'disabled'}>이어하기<small>${hasSave?'저장 슬롯 · 자동저장':'저장된 게임 없음'}</small></button><button data-m2="obs">관전자 모드<small>모든 나라를 AI가 운영</small></button></div>
-  <div class="secT">시나리오 — 시작 시점</div><div class="bmG">${card('h14','1914년 6월 28일','사라예보에서 베르사유까지 — 제1차 세계대전 모드',W14)}${card('h36','1936년 1월 1일','라인란트·스페인·중일전쟁·뮌헨을 거쳐 세계대전으로',BMK==='h36')}${card('h39','1939년 9월 1일','독일의 폴란드 침공 첫날',BMK==='h39')}${card('h50','1950년 1월 1일','한국전쟁·쿠바 위기·베트남을 거쳐 소련 해체까지 — 냉전',BMK==='h50')}${card('dec','2026년 12월 20일','최신 실효지배 상황',BMK==='dec')}</div>
+  <div class="secT">시나리오 — 시작 시점</div><div class="bmG">${card('h14','1914년 6월 28일','사라예보에서 베르사유까지 — 제1차 세계대전 모드',W14&&!!MODX.hist)}${card('h36','1936년 1월 1일','라인란트·스페인·중일전쟁·뮌헨을 거쳐 세계대전으로',BMK==='h36')}${card('h39','1939년 9월 1일','독일의 폴란드 침공 첫날',BMK==='h39')}${card('h50','1950년 1월 1일','한국전쟁·쿠바 위기·베트남을 거쳐 소련 해체까지 — 냉전',BMK==='h50')}${card('dec','2026년 12월 20일','최신 실효지배 상황',BMK==='dec')}</div>
   <div class="btns three" style="margin-top:10px"><button id="mmMod">모드 센터<small>${MODX?mEsc(MODX.name):'제작·Nostr 스토어'}</small></button><button data-mp="open">멀티플레이<small>방 코드로 함께</small></button><button data-m2="terr">지도 편집기<small>영토·국가 편집</small></button><button data-mm="ach">업적<small>${Object.keys(A).length} / ${ACH.length}</small></button><button data-m2="set">설정<small>화질·AI·저장</small></button><button data-mm="help">게임 방법<small>규칙·조작</small></button><button data-mm="tut">튜토리얼<small>처음이라면</small></button><button data-m2="src">데이터 출처<small>기준일·한계</small></button>${HS?`<button data-m2="rev">독립 봉기 시작<small>가상 · 임시정부 등</small></button>`:''}</div>
   <p class="muted" style="font-size:11px;line-height:1.55;margin-top:10px">지도의 경계와 국가 표시는 공개 자료를 게임용으로 단순화한 것으로, 어떤 영유권 주장도 지지하지 않습니다. ${HS?'시작 이후 AI끼리의 큰 사건은 실제 날짜를 따르지만, 플레이어가 끼어들면 역사가 달라집니다.':'시작 이후의 모든 사건은 게임 속 가상 역사입니다.'}</p>`); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-m2],[data-bm],[data-aim],[data-dpr]'); if(!b) return; const k=b.dataset.m2; if(b.dataset.bm){ if(b.dataset.bm===BMK){ $('overlay').style.display='none'; toast('지도에서 나라를 누르세요'); } else setBookmark(b.dataset.bm); return; }
@@ -5239,8 +5244,8 @@ if(W14){ const CPSEA=new Set(['GER','AUT','TUR','BUL','SOV']), _as=aiSea; let in
   const _c2=capture; capture=function(p,o,inf,tnk){ const r=_c2(p,o,inf,tnk), v=svOf(p); if(S.P[p].owner===o&&v&&v!==o&&PV[p].core!==v&&hUp(v)&&!overlord(v)&&sameFac(v,o)) hGive([p],v,{occ:1,gar:.2}); return r; };
   DAYHOOK.push(function(){ if(!S.started) return; const F=S.modFlags=S.modFlags||{}; if(S.day%5===2&&!F.gerout){ if(hUp('GER')&&ai('GER')&&humans().some(h=>['FRA','ENG','USA'].includes(h)&&atWar('GER',h)&&hHold('GER',h)>.3)) F.gerwin=1; else delete F.gerwin; } if(F.postwar&&!F.libd){ F.libd=1; const by={}; for(let i=0;i<PN;i++){ const o=S.P[i].owner, v=svOf(i); if(o&&v&&o!==v&&o!=='JAP'&&hUp(v)&&hUp(o)&&PV[i].core===v&&sameFac(o,v)&&!overlord(v)) (by[v]=by[v]||[]).push(i); } for(const v in by) hGive(by[v],v,{occ:1,gar:.3}); } }); }
 /* ---- 편집기 연결 ---- */
-const ERA_KO={'1914':'1914 제1차 세계대전'}, eraKo=m=>m&&ERA_KO[m.era]||SCEN_KO[m&&m.base]||'', eraOff=d=>d.base!==SCEN||(d.era||'')!==((MODX&&MODX.era)||'');
-{ const _nd=newDraft; newDraft=function(){ const d=_nd(); if(MODX&&MODX.era) d.era=MODX.era; return d; }; const _mv=modValidate; modValidate=function(r){ const m=_mv(r); if(m.era&&!ERA_KO[m.era]) delete m.era; if(m.hist&&(typeof m.hist!=='object'||Array.isArray(m.hist))) delete m.hist; return m; };
+const ERA_KO={'1914':'1914 제1차 세계대전'}, eraKo=m=>m&&m.skin?(m.names?'이름':'색')+' 모드 · 모든 시나리오':m&&ERA_KO[m.era]||SCEN_KO[m&&m.base]||'', eraOff=d=>d.base!==SCEN||(d.era||'')!==((MODX&&MODX.era)||'');
+{ const _nd=newDraft; newDraft=function(){ const d=_nd(); if(MODX&&MODX.era) d.era=MODX.era; return d; }; const _mv=modValidate; modValidate=function(r){ const m=_mv(r); if(m.era&&!ERA_KO[m.era]) delete m.era; if(m.skin!=null) m.skin=m.skin===true; for(const k of ['names','words']) if(m[k]!=null){ const o={}; if(typeof m[k]==='object'&&!Array.isArray(m[k])) for(const [a,b] of Object.entries(m[k]).slice(0,4000)) if(typeof b==='string'&&a&&b.trim()&&a.length<=60&&b.length<=60) o[a]=b.trim(); m[k]=o; } if(m.jong!=null) m.jong=typeof m.jong==='string'?m.jong.slice(0,2000):''; if(m.eras!=null&&(typeof m.eras!=='object'||Array.isArray(m.eras))) delete m.eras; if(m.hist&&(typeof m.hist!=='object'||Array.isArray(m.hist))) delete m.hist; return m; };
   const _at=actText; actText=function(a){ const [k,x,y,z,w]=a, n=t=>NN(t), sh=s=>String(s||'').split(',').slice(0,4).join('·')+(String(s||'').split(',').length>4?' 등':''); switch(k){ case 'warl': return `${n(x)} → ${n(y)} 선전포고(두 나라만)`; case 'take': return `${n(y)}이(가) ${sh(x)} 점령`; case 'found': return `${n(x)} 건국 — ${sh(y)}`; case 'merge': return `${n(x)} → ${n(y)}에 통합`; case 'loss': case 'loss2': return `${n(x)} 병력 손실 ${y}`; case 'nav': return `${n(x)} 해군력 ${y}`; case 'sub': return y?`${n(x)} → ${n(y)} 종속`:`${n(x)} 종속 해제`; case 'gov': return `${n(x)} 정부: ${GOVN[y]||y}`; case 'cede': return `${n(x)}: 사람이 맡아도 아래 땅을 잃음`; case 'back': return `${n(x)} 점령지를 원래 나라에 반환`; case 'home': return `${n(x)} 본토를 되찾음`; case 'pname': return `${x} → ‘${y}’`; } return _at(a); };
   const _ct=condText; condText=function(q){ if(q[0]==='ai') return `${String(q[1]||'').split(',').map(NN).join('·')} AI`; if(q[0]==='human') return `플레이어가 ${NN(q[1])}`; return _ct(q); };
   const _ar=actRow; actRow=function(a,i,path){ const [k,x,y,z,w]=a; if(!MXA[k]) return _ar(a,i,path); const A=j=>`data-ea="${path}:${i}:${j}"`, T=(j,v)=>`<select ${A(j)}><option value="">(없음)</option>${tagOpts(v)}</select>`, TX=(j,v,ph)=>`<input ${A(j)} value="${mEsc(v||'')}" placeholder="${ph||''}" maxlength="1500" style="flex:1">`, NU=(j,v,ph)=>`<input type="number" step="0.1" ${A(j)} value="${v??0}" title="${ph||''}">`;
@@ -5273,7 +5278,7 @@ function put5(t,where,inf,tnk){ if(!hUp(t)) return; let L=(where?sel5(where):[])
 function cut5(t,k,L){ (L?sel5(L):OWN[t]||[]).forEach(i=>{ if(S.P[i].owner===t){ S.P[i].inf*=1-k; S.P[i].tnk*=1-k; } }); }
 /* 전쟁·강화: 진영 전체를 끌어들이지 않는 제한된 전쟁이 기본이다 */
 function w5(a,b,o){ o=o||{}; if(!up5(a,b)||atWar(a,b)) return; delete S.truce[wk(a,b)]; delT('nap',a,b); addWar(a,b); S.w0=S.w0||{}; S.w0[wk(a,b)]=S.day; if(!o.loose) S.cw.hw[wk(a,b)]=1; if(o.lim){ S.lim=S.lim||{}; S.lim[wk(a,b)]=1; } if(o.log!==0) log(`${N(a)}, ${N(b)}${josa5(N(b))} 전쟁 상태`,'war'); }
-const josa5=n=>{ const c=n.charCodeAt(n.length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'과':'와'; }, iga5=n=>{ const c=n.charCodeAt(n.length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가'; }, eul5=n=>{ const c=n.charCodeAt(n.length-1); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'을':'를'; };
+const josa5=n=>{ const c=n.charCodeAt(n.length-1); return jong(c)?'과':'와'; }, iga5=n=>{ const c=n.charCodeAt(n.length-1); return jong(c)?'이':'가'; }, eul5=n=>{ const c=n.charCodeAt(n.length-1); return jong(c)?'을':'를'; };
 function p5(a,b,days,keep){ if(!atWar(a,b)) return; c5pk=true; try{ makePeace(a,b); }finally{ c5pk=false; } if(S.lim) delete S.lim[wk(a,b)]; delete S.cw.hw[wk(a,b)]; delete S.cw.fr[wk(a,b)]; S.truce[wk(a,b)]=S.day+(days||1826); if(keep!==0) for(let i=0;i<PN;i++){ const o=S.P[i].owner; if((o===a&&svOf(i)===b)||(o===b&&svOf(i)===a)){ if(keep===1) S.sv[i]=o; } } }
 /* 점령지를 돌려주기 */
 function back5(a,b,L){ const M=(L?sel5(L):OWN[a]||[]).filter(i=>S.P[i].owner===a&&(PV[i].core===b||svOf(i)===b)&&PV[i].core!==a); if(up5(a,b)) hGive(M,b,{occ:1,gar:.2}); }
@@ -5733,7 +5738,7 @@ function drift(){ const c=C(), wp=facOf(E), T=[]; TAGS.forEach(t=>{ if(!hUp(t)||
 function proxyAid(){ let n=0; for(const w of S.wars){ const [a,b]=w.split('|'); if(SUP(a)&&SUP(b)) continue; [a,b].forEach(t=>{ if(n>8||SUP(t)||!hUp(t)) return; const v=C().inf[t]||0, p=v>35?W:v<-35?E:null; if(p&&hAI(p)&&!atWar(p,t)){ n++; S.C[t].eq+=Math.min(14,4+ST[t].vp*2); } }); } }
 /* ---- 위기 ---- */
 const CR={cuba:{n:'쿠바 미사일 위기',lv:3,s:'W',t:'CUB',x:'U-2 정찰기가 쿠바에서 중거리 미사일 기지를 찍어 왔습니다. 워싱턴까지 13분 거리입니다.'},able:{n:'에이블 아처 83',lv:3,s:'E',t:'GER',x:'나토의 핵전쟁 지휘 훈련을 소련 정보기관이 진짜 공격 준비로 의심하고 있습니다.'},berlin:{n:'베를린 체크포인트 찰리 대치',lv:2,s:'E',t:'GER',x:'미국과 소련 전차가 100m 거리에서 포신을 마주했습니다.'},gen:{n:'',lv:2,s:'E',x:'두 초강대국이 한 나라를 두고 서로 물러서라고 요구합니다.'}}, LVN=['','성명전','항의와 병력 이동','봉쇄와 최후통첩','전면 경계','핵 발사 준비'];
-c5Crisis=(k,t)=>{ const c=C(), D=CR[k]; if(c.cr||!up5(W,E)) return; const n=k==='gen'?`${NS(t)} 위기`:D.n; c.cr={k,n,t:t||D.t,lv:D.lv,turn:D.s,d:S.day+(H5(W,E)?1:4),d0:S.day,ho:0}; ten5(k==='gen'?6:14); say(`[위기] ${n} — 데프콘 ${defcon()}`,'war'); if(k!=='gen'&&!H5(W,E)) c5Big(n,D.x); chip5(); };
+c5Crisis=(k,t)=>{ const c=C(), D=CR[k]; if(c.cr||!up5(W,E)) return; const n=k==='gen'?`${NS0(t)} 위기`:D.n; c.cr={k,n,t:t||D.t,lv:D.lv,turn:D.s,d:S.day+(H5(W,E)?1:4),d0:S.day,ho:0}; ten5(k==='gen'?6:14); say(`[위기] ${n} — 데프콘 ${defcon()}`,'war'); if(k!=='gen'&&!H5(W,E)) c5Big(n,D.x); chip5(); };
 E5('1961-10-27','베를린 체크포인트 찰리 대치',()=>G5('wall')&&up5(W,E)&&!C().cr,()=>c5Crisis('berlin'));
 function crEnd(win,how){ const c=C(), r=c.cr; if(!r) return; c.cr=null; if(r.k==='cuba') g5('crcuba'); if(win){ const l=other(win); c.pr[win]=(c.pr[win]||0)+4; c.pr[l]=Math.max(-20,(c.pr[l]||0)-2); st5(win,3); st5(l,-3); if(hUp(r.t)&&r.k!=='cuba') inl5(r.t,sgn(win)*14); c5All('neutral',sgn(win)*1.2); if(r.k==='cuba'){ if(win===W){ delete c.g.missiles; } } } if(!win) ten5(-10); else ten5(-7); (c.crh=c.crh||[]).push([ymd(),r.n,win||'',how]); say(`[위기 해결] ${r.n} — ${how}`,'ev'); chip5(); }
 function crStep(){ const c=C(), r=c.cr; if(!up5(W,E)){ c.cr=null; return; } const t=tagOf(r.turn), o=other(t); r.n0=(r.n0||0)+1; if(r.n0>14){ crEnd(null,'흐지부지 끝남'); return; } if(isH(t)){ if(!c5Ask(t,'cw_cr')) r.d=S.day+1; else r.d=S.day+2; return; }
@@ -5826,9 +5831,38 @@ window.addEventListener('load',()=>chip5());
 c5Sort();
 }
 
+/* =========================================================
+   색 모드: skin 이 켜진 모드는 나라 색만 바꾼다. 모든 시나리오에서, 다른 모드와 함께 쓸 수 있고 진행 중에도 바로 켜고 끈다
+   countries.태그.c = 기본 색, eras['1914'|'1936'|'1939'|'1950'|'modern'].태그 = 그 시대에만 쓰는 색
+   ========================================================= */
+const C0={}; let SKIN=null, NSKIN=null;
+/* 이름 모드: names = 이름 전체, words = 이름에 붙는 말(왕국·공화국…), jong = 받침 있게 읽는 끝 글자. 화면에 보이는 이름만 바뀌고 저장 자료는 그대로다 */
+const skinKind=m=>m&&m.names?'n':'c';
+function nameFn(m){ const A=m.names||{}, B=Object.assign({},m.words||{},A), K=Object.keys(B).sort((a,b)=>b.length-a.length), C=new Map(), I={}; for(const k of K) (I[k[0]]=I[k[0]]||[]).push(k);
+  const ko=c=>c>='가'&&c<='힣';
+  return s=>{ if(typeof s!=='string'||!s) return s; let v=C.get(s); if(v!==undefined) return v; v=A[s]; if(!v){ let o='', i=0, ok=true; while(i<s.length){ if(!ko(s[i])){ o+=s[i++]; continue; } const k=(I[s[i]]||[]).find(k=>s.startsWith(k,i)); if(!k){ ok=false; break; } o+=B[k]; i+=k.length; } v=ok&&o!==s?o.replace(/\([A-Z0-9·\- ]+\)/g,'').replace(/([^\x00-\x7f]) +(?=[^\x00-\x7f]|\()/g,'$1').replace(/-/g,'').trim():s; } if(C.size>3000) C.clear(); C.set(s,v); return v; }; }
+function nameSet(m){ NSKIN=m&&m.names?m:null; HJ=NSKIN?nameFn(NSKIN):null; JONG.clear(); if(NSKIN) for(const c of String(NSKIN.jong||'')) JONG.add(c); }
+function nameShow(){ namesAll=true; namesDirty=true; staticDirty=staticFull=true; needDraw=true; for(const f of [()=>S&&S.P&&S.P.length&&S.started&&updateUI(),()=>renderLeft(),()=>{ if($('mmHead')&&$('overlay').style.display!=='none') introOverlay(); }]) try{ f(); }catch(e){} }
+const skinKey=k=>k==='n'?'pando2_skinN':'pando2_skin', skinId=k=>{ try{ return keepGet(skinKey(k))||''; }catch(e){ return ''; } };
+/* c = 나라 고유색(글자·목록·그래프), m = 지도에 칠하는 색. eras 의 값은 [c,m] */
+function skinPick(t){ if(!SKIN) return null; const e=SKIN.eras&&SKIN.eras[W14?'1914':SCEN], x=e&&typeof e==='object'&&e[t], c=(SKIN.countries||{})[t]; if(Array.isArray(x)&&isCol(x[0])&&!(t==='SOV'&&/소비에트/.test(countriesData[t].n))) return {c:x[0],m:isCol(x[1])?x[1]:null}; return c&&isCol(c.c)?{c:c.c,m:isCol(c.m)?c.m:null}:null; }
+function skinOf(t){ const x=skinPick(t); if(x&&x.m) SKM[t]='rgb('+hexRGB(x.m).join(',')+')'; else delete SKM[t]; return x&&x.c; }
+function skinPaint(){ let s=null; try{ s=S; }catch(e){}
+  TAGS.forEach(t=>{ const d=countriesData[t]; if(!d) return; if(!C0[t]) C0[t]=d.c; const c=skinOf(t)||s&&s.modCol&&s.modCol[t]||s&&s.custom&&s.custom[t]&&s.custom[t].c||C0[t]; if(isCol(c)&&d.c!==c){ d.c=c; RGB[t]=hexRGB(c); } });
+  if(s&&s.P&&s.P.length){ mapDirty=true; namesDirty=true; needDraw=true; try{ renderBase(); renderLeft(); }catch(e){} } }
+function skinSet(id,k){ const m=id?modAll()[id]:null, on=!!(m&&m.skin); k=on?skinKind(m):k||'c'; const old=k==='n'?NSKIN:SKIN; try{ if(on) keepPut(skinKey(k),id); else keepDel(skinKey(k)); }catch(e){}
+  if(k==='n'){ nameSet(on?m:null); nameShow(); } else { SKIN=on?m:null; skinPaint(); }
+  if(on) toast(`‘${m.name}’ 적용 — 지금 게임과 모든 시나리오에 적용됩니다`); else if(old) toast(k==='n'?'이름 모드를 껐습니다':'색 모드를 껐습니다'); if(MC&&MC.view) try{ if(document.body.classList.contains('mcOn')||$('modCenter')) mcRender(); }catch(e){} }
+function skinCard(id,m){ const k=skinKind(m), on=id===skinId(k), w=k==='n'?'이름 모드':'색 모드'; return `<div class="mcCard ${on?'on':''}"><b>${mEsc(m.name)}</b> <span class="muted">· ${w} · 모든 시나리오</span>
+  <div class="muted" style="margin:3px 0">${mEsc(m.desc||'')}</div><div class="muted" style="font-size:11px">${k==='n'?'이름 '+Object.keys(m.names||{}).length:'나라 색 '+Object.keys(m.countries||{}).length}개 · 다른 모드와 함께 사용 가능${m.author?' · 제작 '+mEsc(m.author):''}</div>
+  <div class="mcRow"><button data-mc="skin:${id}" class="pri">${on?w+' 끄기':'적용'}</button><button data-mc="export:${id}">텍스트</button><button data-mc="file:${id}">파일</button><button data-mc="pub:${id}">Nostr 발행</button><button data-mc="del:${id}">삭제</button></div></div>`; }
+/* 켤 때: 시나리오 모드 자리에 들어간 색 모드는 제자리로 옮긴다 */
+function skinInit(){ TAGS.forEach(t=>{ if(countriesData[t]) C0[t]=countriesData[t].c; }); try{ const all=modAll(), a=modActiveId(); if(a&&all[a]&&all[a].skin){ keepDel('pando2_mod_active'); keepPut(skinKey(skinKind(all[a])),a); } const m=all[skinId()], q=all[skinId('n')]; SKIN=m&&m.skin&&!m.names?m:null; nameSet(q&&q.skin?q:null); }catch(e){} TAGS.forEach(t=>{ const c=skinOf(t); if(c){ countriesData[t].c=c; RGB[t]=hexRGB(c); } }); }
+{ const _n=newState; newState=function(){ const r=_n.apply(this,arguments); skinPaint(); return r; }; const _l=loadGame; loadGame=function(){ const r=_l.apply(this,arguments); if(r) skinPaint(); return r; }; }
+
 if(MODX){ const h=document.querySelector('[data-tab="nation"] .secT'); if(h&&isDate(MODX.start)) h.textContent=`국가 목록 · ${+MODX.start.slice(0,4)}년 ${+MODX.start.slice(5,7)}월 국력`; }
 
-modApplyCountries(); modApplyLinks();
+modApplyCountries(); modApplyLinks(); skinInit();
 { const _nsMX=newState; newState=function(){ _nsMX(); try{ modApplyState(); }catch(e){ console.error('mod',e); } }; }
 buildMap(); try{ modApplyProvinces(); }catch(e){ console.error('mod',e); }
 newState(); computeCaches();
